@@ -1,0 +1,31 @@
+
+> @concert/api@ test E:\Dev\concert-booking-assistant\apps\api
+> vitest run
+
+
+[1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mE:/Dev/concert-booking-assistant/apps/api[39m
+
+ [32m✓[39m src/lib/response.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+[90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health returns 200
+[22m[39m{"level":"info","type":"http_request","requestId":"7d350cff-0c84-4874-b139-da349b82c396","method":"GET","path":"/health","statusCode":200,"durationMs":4}
+
+[90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/database returns 200 when database is healthy
+[22m[39m{"level":"info","type":"http_request","requestId":"2f96b48c-df57-498b-8fee-834cc0de3e0f","method":"GET","path":"/health/database","statusCode":200,"durationMs":1}
+
+[90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/database returns 503 when database is unhealthy
+[22m[39m{"level":"info","type":"http_request","requestId":"58c73777-d0d5-4059-b88d-4da54a82689b","method":"GET","path":"/health/database","statusCode":503,"durationMs":1}
+
+[90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/redis returns 200 when redis is healthy
+[22m[39m{"level":"info","type":"http_request","requestId":"4c6ca72b-5c50-4442-9e29-8a34ebc06732","method":"GET","path":"/health/redis","statusCode":200,"durationMs":1}
+
+[90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/redis returns 503 when redis is unhealthy
+[22m[39m{"level":"info","type":"http_request","requestId":"13ad7fe1-2faf-45c4-a592-d98a250e7d5a","method":"GET","path":"/health/redis","statusCode":503,"durationMs":1}
+
+ [32m✓[39m src/routes/health.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m src/middleware/foundation.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
+[2m   Start at [22m 01:37:17
+[2m   Duration [22m 1.28s[2m (transform 212ms, setup 0ms, collect 1.72s, tests 171ms, environment 0ms, prepare 493ms)[22m
+

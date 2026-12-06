@@ -1,0 +1,4 @@
+
+> @concert/worker@ build E:\Dev\concert-booking-assistant\apps\worker
+> tsc -p tsconfig.json
+

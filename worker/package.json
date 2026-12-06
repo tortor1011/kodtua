@@ -1,0 +1,24 @@
+{
+  "name": "@concert/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "job:health-check": "tsx src/enqueue-health-check.ts"
+  },
+  "dependencies": {
+    "@concert/config": "workspace:*",
+    "@concert/queue": "workspace:*",
+    "@concert/shared": "workspace:*",
+    "bullmq": "^5.45.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.5"
+  }
+}

@@ -1,0 +1,43 @@
+import cors from "cors";
+import express, { type Express } from "express";
+import helmet from "helmet";
+import {
+  globalErrorHandler,
+  notFoundHandler
+} from "./middleware/error-handler.js";
+import { requestIdMiddleware } from "./middleware/request-id.js";
+import { requestLoggerMiddleware } from "./middleware/request-logger.js";
+import { registerRoutes } from "./routes/index.js";
+import type { HealthRouterDeps } from "./routes/health.js";
+
+export interface CreateAppOptions {
+  corsOrigin: string;
+  healthDeps?: HealthRouterDeps;
+  disableRequestLogging?: boolean;
+  registerExtraRoutes?: (app: Express) => void;
+}
+
+export function createApp(options: CreateAppOptions): Express {
+  const app = express();
+
+  app.disable("x-powered-by");
+  app.use(helmet());
+  app.use(cors({ origin: options.corsOrigin }));
+  app.use(requestIdMiddleware);
+
+  if (!options.disableRequestLogging) {
+    app.use(requestLoggerMiddleware);
+  }
+
+  app.use(express.json({ limit: "1mb" }));
+
+  registerRoutes(app, {
+    healthDeps: options.healthDeps,
+    registerExtraRoutes: options.registerExtraRoutes
+  });
+
+  app.use(notFoundHandler);
+  app.use(globalErrorHandler);
+
+  return app;
+}

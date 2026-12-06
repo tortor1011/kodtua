@@ -1,0 +1,4 @@
+
+> @concert/api@ typecheck E:\Dev\concert-booking-assistant\apps\api
+> tsc --noEmit -p tsconfig.json
+

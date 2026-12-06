@@ -1,0 +1,4 @@
+
+> @concert/worker@ typecheck E:\Dev\concert-booking-assistant\apps\worker
+> tsc --noEmit -p tsconfig.json
+

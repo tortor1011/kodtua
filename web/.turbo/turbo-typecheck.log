@@ -1,0 +1,4 @@
+
+> @concert/web@ typecheck E:\Dev\concert-booking-assistant\apps\web
+> tsc --noEmit
+
