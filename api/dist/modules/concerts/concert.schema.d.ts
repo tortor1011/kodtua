@@ -115,8 +115,8 @@ export declare const listConcertsQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodEnum<["createdAt", "updatedAt", "name", "artist", "saleStartsAt", "eventDate"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    page: number;
     limit: number;
+    page: number;
     sortBy: "name" | "artist" | "saleStartsAt" | "eventDate" | "createdAt" | "updatedAt";
     sortOrder: "asc" | "desc";
     status?: "UPCOMING" | "ON_SALE" | "SOLD_OUT" | "CANCELLED" | "COMPLETED" | undefined;
@@ -124,8 +124,8 @@ export declare const listConcertsQuerySchema: z.ZodObject<{
 }, {
     status?: "UPCOMING" | "ON_SALE" | "SOLD_OUT" | "CANCELLED" | "COMPLETED" | undefined;
     search?: string | undefined;
-    page?: number | undefined;
     limit?: number | undefined;
+    page?: number | undefined;
     sortBy?: "name" | "artist" | "saleStartsAt" | "eventDate" | "createdAt" | "updatedAt" | undefined;
     sortOrder?: "asc" | "desc" | undefined;
 }>;

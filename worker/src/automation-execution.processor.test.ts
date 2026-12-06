@@ -1,0 +1,332 @@
+import {
+  AutomationRunStatus,
+  AutomationStatus
+} from "@concert/database";
+import { describe, expect, it } from "vitest";
+import {
+  AutomationExecutionProcessor,
+  type AutomationExecutionJobInput
+} from "./automation-execution.processor.js";
+import type {
+  AutomationRunSnapshot,
+  AutomationRunWorkerRepositoryPort,
+  AutomationTaskSnapshot
+} from "./automation-run.repository.js";
+
+const taskId = "550e8400-e29b-41d4-a716-446655440000";
+const secondTaskId = "6ba7b810-9dad-41d1-80b4-00c04fd430c8";
+const runId = "7ba7b810-9dad-41d1-80b4-00c04fd430c8";
+const secondRunId = "7ba7b811-9dad-41d1-80b4-00c04fd430c8";
+
+interface FakeRun extends AutomationRunSnapshot {
+  finishedAt: Date | null;
+  result: { mode: "mock"; outcome: "processed" } | null;
+  errorCode: string | null;
+}
+
+class InMemoryAutomationRunRepository
+  implements AutomationRunWorkerRepositoryPort
+{
+  readonly runs = new Map<string, FakeRun>();
+  readonly tasks = new Map<string, AutomationTaskSnapshot>();
+  failClaim = false;
+
+  addRun(
+    id: string,
+    parentTaskId: string,
+    status: AutomationRunStatus = AutomationRunStatus.QUEUED
+  ): void {
+    this.runs.set(id, {
+      id,
+      taskId: parentTaskId,
+      queueJobId: id,
+      status,
+      updatedAt: new Date(0),
+      finishedAt: null,
+      result: null,
+      errorCode: null
+    });
+  }
+
+  addTask(
+    id: string,
+    status: AutomationStatus = AutomationStatus.IDLE,
+    config: AutomationTaskSnapshot["config"] = null
+  ): void {
+    this.tasks.set(id, { id, status, config });
+  }
+
+  async findRun(id: string): Promise<AutomationRunSnapshot | null> {
+    const run = this.runs.get(id);
+    return run ? { ...run } : null;
+  }
+
+  async findTask(id: string): Promise<AutomationTaskSnapshot | null> {
+    const task = this.tasks.get(id);
+    return task ? { ...task } : null;
+  }
+
+  async claimRun(
+    id: string,
+    parentTaskId: string,
+    staleBefore: Date,
+    now: Date
+  ): Promise<boolean> {
+    if (this.failClaim) {
+      throw new Error("database claim failed");
+    }
+    const run = this.runs.get(id);
+    if (
+      !run ||
+      run.taskId !== parentTaskId ||
+      (run.status !== AutomationRunStatus.QUEUED &&
+        !(
+          run.status === AutomationRunStatus.PROCESSING &&
+          run.updatedAt < staleBefore
+        ))
+    ) {
+      return false;
+    }
+    run.status = AutomationRunStatus.PROCESSING;
+    run.updatedAt = now;
+    return true;
+  }
+
+  async transitionTask(
+    id: string,
+    currentState: AutomationStatus,
+    targetState: AutomationStatus
+  ): Promise<boolean> {
+    const task = this.tasks.get(id);
+    if (!task || task.status !== currentState) {
+      return false;
+    }
+    task.status = targetState;
+    return true;
+  }
+
+  async markRunSucceeded(
+    id: string,
+    parentTaskId: string,
+    result: { mode: "mock"; outcome: "processed" },
+    finishedAt: Date
+  ): Promise<boolean> {
+    const run = this.runs.get(id);
+    if (
+      !run ||
+      run.taskId !== parentTaskId ||
+      run.status !== AutomationRunStatus.PROCESSING
+    ) {
+      return false;
+    }
+    run.status = AutomationRunStatus.SUCCEEDED;
+    run.result = result;
+    run.finishedAt = finishedAt;
+    run.updatedAt = finishedAt;
+    return true;
+  }
+
+  async requeueRun(id: string, parentTaskId: string): Promise<boolean> {
+    const run = this.runs.get(id);
+    if (
+      !run ||
+      run.taskId !== parentTaskId ||
+      run.status !== AutomationRunStatus.PROCESSING
+    ) {
+      return false;
+    }
+    run.status = AutomationRunStatus.QUEUED;
+    run.updatedAt = new Date();
+    return true;
+  }
+
+  async markRunFailed(
+    id: string,
+    parentTaskId: string,
+    errorCode: string,
+    _errorMessage: string,
+    finishedAt: Date
+  ): Promise<boolean> {
+    const run = this.runs.get(id);
+    if (
+      !run ||
+      run.taskId !== parentTaskId ||
+      (run.status !== AutomationRunStatus.QUEUED &&
+        run.status !== AutomationRunStatus.PROCESSING)
+    ) {
+      return false;
+    }
+    run.status = AutomationRunStatus.FAILED;
+    run.errorCode = errorCode;
+    run.finishedAt = finishedAt;
+    run.updatedAt = finishedAt;
+    return true;
+  }
+
+  async markRunCancelled(
+    id: string,
+    parentTaskId: string,
+    errorCode: string,
+    _errorMessage: string,
+    finishedAt: Date
+  ): Promise<boolean> {
+    const run = this.runs.get(id);
+    if (
+      !run ||
+      run.taskId !== parentTaskId ||
+      (run.status !== AutomationRunStatus.QUEUED &&
+        run.status !== AutomationRunStatus.PROCESSING)
+    ) {
+      return false;
+    }
+    run.status = AutomationRunStatus.CANCELLED;
+    run.errorCode = errorCode;
+    run.finishedAt = finishedAt;
+    run.updatedAt = finishedAt;
+    return true;
+  }
+}
+
+function job(
+  currentRunId = runId,
+  currentTaskId = taskId,
+  attemptsMade = 0,
+  attempts = 3
+): AutomationExecutionJobInput {
+  return {
+    id: currentRunId,
+    name: "execute-automation-run",
+    data: { runId: currentRunId, taskId: currentTaskId },
+    attemptsMade,
+    attempts
+  };
+}
+
+describe("AutomationExecutionProcessor", () => {
+  it("moves an eligible task to MONITORING and completes the run with a mock result", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId);
+    const processor = new AutomationExecutionProcessor(repository);
+
+    const result = await processor.process(job());
+
+    expect(result.outcome).toBe("SUCCEEDED");
+    expect(repository.runs.get(runId)).toMatchObject({
+      status: AutomationRunStatus.SUCCEEDED,
+      result: { mode: "mock", outcome: "processed" }
+    });
+    expect(repository.runs.get(runId)?.finishedAt).toBeInstanceOf(Date);
+    expect(repository.tasks.get(taskId)?.status).toBe(
+      AutomationStatus.MONITORING
+    );
+  });
+
+  it("handles missing and mismatched runs without executing the handler", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId);
+    let executions = 0;
+    const processor = new AutomationExecutionProcessor(repository, async () => {
+      executions += 1;
+      return { mode: "mock", outcome: "processed" };
+    });
+
+    expect((await processor.process(job(secondRunId))).outcome).toBe("IGNORED");
+    expect((await processor.process(job(runId, secondTaskId))).outcome).toBe(
+      "IGNORED"
+    );
+    expect(repository.runs.get(runId)?.status).toBe(AutomationRunStatus.FAILED);
+    expect(executions).toBe(0);
+  });
+
+  it("does not execute a terminal run again", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId, AutomationRunStatus.SUCCEEDED);
+    repository.addTask(taskId);
+    let executions = 0;
+    const processor = new AutomationExecutionProcessor(repository, async () => {
+      executions += 1;
+      return { mode: "mock", outcome: "processed" };
+    });
+
+    expect((await processor.process(job())).outcome).toBe("IGNORED");
+    expect(executions).toBe(0);
+  });
+
+  it("requeues transient failures and succeeds on the next BullMQ attempt", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId);
+    let executions = 0;
+    const processor = new AutomationExecutionProcessor(repository, async () => {
+      executions += 1;
+      if (executions === 1) {
+        throw new Error("temporary mock error");
+      }
+      return { mode: "mock", outcome: "processed" };
+    });
+
+    await expect(processor.process(job(runId, taskId, 0, 3))).rejects.toThrow(
+      "Automation execution attempt failed"
+    );
+    expect(repository.runs.get(runId)?.status).toBe(AutomationRunStatus.QUEUED);
+
+    const result = await processor.process(job(runId, taskId, 1, 3));
+    expect(result.outcome).toBe("SUCCEEDED");
+    expect(repository.runs.get(runId)?.status).toBe(
+      AutomationRunStatus.SUCCEEDED
+    );
+  });
+
+  it("records final failures and transitions the task only through allowed rules", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId);
+    const processor = new AutomationExecutionProcessor(repository, async () => {
+      throw new Error("final mock error");
+    });
+
+    await expect(processor.process(job(runId, taskId, 2, 3))).rejects.toThrow(
+      "Automation execution failed"
+    );
+    expect(repository.runs.get(runId)).toMatchObject({
+      status: AutomationRunStatus.FAILED,
+      errorCode: "EXECUTION_FAILED"
+    });
+    expect(repository.runs.get(runId)?.finishedAt).toBeInstanceOf(Date);
+    expect(repository.tasks.get(taskId)?.status).toBe(AutomationStatus.FAILED);
+  });
+
+  it("leaves a run queued when the database claim update fails and continues with later jobs", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addRun(secondRunId, secondTaskId);
+    repository.addTask(taskId);
+    repository.addTask(secondTaskId);
+    const processor = new AutomationExecutionProcessor(repository);
+    repository.failClaim = true;
+
+    await expect(processor.process(job())).rejects.toThrow("database claim failed");
+    expect(repository.runs.get(runId)?.status).toBe(AutomationRunStatus.QUEUED);
+
+    repository.failClaim = false;
+    const nextResult = await processor.process(
+      job(secondRunId, secondTaskId)
+    );
+    expect(nextResult.outcome).toBe("SUCCEEDED");
+  });
+
+  it("does not transition an ineligible task and cancels its queued run", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId, AutomationStatus.PAUSED);
+    const processor = new AutomationExecutionProcessor(repository);
+
+    expect((await processor.process(job())).outcome).toBe("IGNORED");
+    expect(repository.runs.get(runId)?.status).toBe(
+      AutomationRunStatus.CANCELLED
+    );
+    expect(repository.tasks.get(taskId)?.status).toBe(AutomationStatus.PAUSED);
+  });
+});

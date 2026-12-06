@@ -71,13 +71,13 @@ export declare const listTicketCategoriesQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodEnum<["name", "price", "createdAt", "updatedAt"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    page: number;
     limit: number;
+    page: number;
     sortBy: "name" | "createdAt" | "updatedAt" | "price";
     sortOrder: "asc" | "desc";
 }, {
-    page?: number | undefined;
     limit?: number | undefined;
+    page?: number | undefined;
     sortBy?: "name" | "createdAt" | "updatedAt" | "price" | undefined;
     sortOrder?: "asc" | "desc" | undefined;
 }>;

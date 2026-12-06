@@ -19,6 +19,9 @@ export function createApp(options) {
         healthDeps: options.healthDeps,
         concertRepository: options.concertRepository,
         ticketCategoryRepository: options.ticketCategoryRepository,
+        automationTaskRepository: options.automationTaskRepository,
+        automationRunRepository: options.automationRunRepository,
+        automationExecutionEnqueuer: options.automationExecutionEnqueuer,
         registerExtraRoutes: options.registerExtraRoutes
     });
     app.use(notFoundHandler);
