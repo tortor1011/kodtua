@@ -17,6 +17,8 @@ export function createApp(options) {
     app.use(express.json({ limit: "1mb" }));
     registerRoutes(app, {
         healthDeps: options.healthDeps,
+        concertRepository: options.concertRepository,
+        ticketCategoryRepository: options.ticketCategoryRepository,
         registerExtraRoutes: options.registerExtraRoutes
     });
     app.use(notFoundHandler);

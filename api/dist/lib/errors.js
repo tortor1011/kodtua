@@ -27,6 +27,34 @@ export class ApiError extends Error {
             message
         });
     }
+    static concertNotFound() {
+        return new ApiError({
+            statusCode: 404,
+            code: "CONCERT_NOT_FOUND",
+            message: "Concert not found"
+        });
+    }
+    static concertHasHistory() {
+        return new ApiError({
+            statusCode: 409,
+            code: "CONCERT_HAS_HISTORY",
+            message: "Concert cannot be deleted because it has automation history"
+        });
+    }
+    static ticketCategoryNotFound() {
+        return new ApiError({
+            statusCode: 404,
+            code: "TICKET_CATEGORY_NOT_FOUND",
+            message: "Ticket category not found"
+        });
+    }
+    static invalidSeatAvailability() {
+        return new ApiError({
+            statusCode: 400,
+            code: "INVALID_SEAT_AVAILABILITY",
+            message: "availableSeats cannot exceed totalSeats"
+        });
+    }
     static conflict(message = "Resource conflict", details) {
         return new ApiError({
             statusCode: 409,

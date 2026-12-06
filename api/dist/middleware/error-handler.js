@@ -25,6 +25,13 @@ function normalizePrismaKnownError(error) {
                 message: "Related resource constraint failed",
                 diagnosticMessage: `Prisma ${error.code}: ${sanitizeErrorMessage(error.message)}`
             };
+        case "P2034":
+            return {
+                statusCode: 409,
+                code: "CONFLICT",
+                message: "Concurrent update conflict",
+                diagnosticMessage: `Prisma ${error.code}: ${sanitizeErrorMessage(error.message)}`
+            };
         default:
             return {
                 statusCode: 500,

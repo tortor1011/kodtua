@@ -1,4 +1,4 @@
-export type ApiErrorCode = "VALIDATION_ERROR" | "RESOURCE_NOT_FOUND" | "CONFLICT" | "INTERNAL_SERVER_ERROR";
+export type ApiErrorCode = "VALIDATION_ERROR" | "RESOURCE_NOT_FOUND" | "CONCERT_NOT_FOUND" | "CONCERT_HAS_HISTORY" | "TICKET_CATEGORY_NOT_FOUND" | "INVALID_SEAT_AVAILABILITY" | "CONFLICT" | "INTERNAL_SERVER_ERROR";
 export interface PaginationMeta {
     page: number;
     limit: number;

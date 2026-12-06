@@ -5,27 +5,148 @@
 
 [1m[46m RUN [49m[22m [36mv3.2.7 [39m[90mE:/Dev/concert-booking-assistant/apps/api[39m
 
- [32m✓[39m src/lib/response.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m src/modules/concerts/concert.service.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/modules/ticket-categories/ticket-category.service.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/lib/response.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 46[2mms[22m[39m
 [90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health returns 200
-[22m[39m{"level":"info","type":"http_request","requestId":"7d350cff-0c84-4874-b139-da349b82c396","method":"GET","path":"/health","statusCode":200,"durationMs":4}
+[22m[39m{"level":"info","type":"http_request","requestId":"71bf6bb6-e3c9-479b-8557-12367a28a05d","method":"GET","path":"/health","statusCode":200,"durationMs":4}
 
 [90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/database returns 200 when database is healthy
-[22m[39m{"level":"info","type":"http_request","requestId":"2f96b48c-df57-498b-8fee-834cc0de3e0f","method":"GET","path":"/health/database","statusCode":200,"durationMs":1}
+[22m[39m{"level":"info","type":"http_request","requestId":"edce4fba-94b1-49df-8678-4d0479308529","method":"GET","path":"/health/database","statusCode":200,"durationMs":1}
 
 [90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/database returns 503 when database is unhealthy
-[22m[39m{"level":"info","type":"http_request","requestId":"58c73777-d0d5-4059-b88d-4da54a82689b","method":"GET","path":"/health/database","statusCode":503,"durationMs":1}
+[22m[39m{"level":"info","type":"http_request","requestId":"1794f1bf-bfa3-46b8-8be9-43abdff8ba7e","method":"GET","path":"/health/database","statusCode":503,"durationMs":1}
 
 [90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/redis returns 200 when redis is healthy
-[22m[39m{"level":"info","type":"http_request","requestId":"4c6ca72b-5c50-4442-9e29-8a34ebc06732","method":"GET","path":"/health/redis","statusCode":200,"durationMs":1}
+[22m[39m{"level":"info","type":"http_request","requestId":"23fb7926-e1ba-485e-b4ac-1c2e18d57988","method":"GET","path":"/health/redis","statusCode":200,"durationMs":1}
 
 [90mstdout[2m | src/routes/health.test.ts[2m > [22m[2mhealth endpoints[2m > [22m[2mGET /health/redis returns 503 when redis is unhealthy
-[22m[39m{"level":"info","type":"http_request","requestId":"13ad7fe1-2faf-45c4-a592-d98a250e7d5a","method":"GET","path":"/health/redis","statusCode":503,"durationMs":1}
+[22m[39m{"level":"info","type":"http_request","requestId":"258f2b8a-0d73-47d0-8c57-03f2202a4dc6","method":"GET","path":"/health/redis","statusCode":503,"durationMs":1}
 
- [32m✓[39m src/routes/health.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 41[2mms[22m[39m
- [32m✓[39m src/middleware/foundation.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m src/routes/health.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects missing required fields, invalid URLs, dates, enum values, and protected keys
+[22m[39m{"level":"warn","type":"api_error","requestId":"8700f7b6-c325-46f1-b868-bb89c6e16e80","method":"POST","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
 
-[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
-[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
-[2m   Start at [22m 01:37:17
-[2m   Duration [22m 1.28s[2m (transform 212ms, setup 0ms, collect 1.72s, tests 171ms, environment 0ms, prepare 493ms)[22m
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects missing required fields, invalid URLs, dates, enum values, and protected keys
+[22m[39m{"level":"warn","type":"api_error","requestId":"c458b7fc-0190-4f61-a65a-12cc4dac4938","method":"POST","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"a7b942a1-9f4b-4405-b45f-56d8b9fa57bf","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects missing required fields, invalid URLs, dates, enum values, and protected keys
+[22m[39m{"level":"warn","type":"api_error","requestId":"562bbef1-d225-4aed-a3f3-8a1abbb26de6","method":"POST","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"2136ae3f-4160-4119-8f0d-4ea1b3a2862a","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects missing required fields, invalid URLs, dates, enum values, and protected keys
+[22m[39m{"level":"warn","type":"api_error","requestId":"305ed657-1b08-4ce3-ab64-24d6b95698c3","method":"POST","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"00c67895-8dcb-48a0-8883-3b52f6c33d2b","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects missing required fields, invalid URLs, dates, enum values, and protected keys
+[22m[39m{"level":"warn","type":"api_error","requestId":"395b976c-3711-4e9d-8b05-708788493e4c","method":"POST","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"9e33f4c2-433b-421f-a85b-7815edc3c539","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"dffdb8ab-4701-4b40-9417-942437962642","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mreturns a specific not-found response for a missing concert
+[22m[39m{"level":"warn","type":"api_error","requestId":"ff756f5b-9a55-418a-84c4-f62a1ab80a72","method":"GET","path":"/api/concerts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","statusCode":404,"code":"CONCERT_NOT_FOUND","diagnostic":"Concert not found"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"79448d8a-304b-4dff-a3ea-722b20e3c0a0","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"7aa72e0d-3de2-495a-9dbb-2403ba4a3f90","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"098a7ffd-da06-4d38-86f5-4a41ea8a3248","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid fields and invalid seat availability
+[22m[39m{"level":"warn","type":"api_error","requestId":"60cde0d8-7f27-4ee4-97e8-01e9746bb076","method":"POST","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"INVALID_SEAT_AVAILABILITY","diagnostic":"availableSeats cannot exceed totalSeats"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mreturns CONCERT_NOT_FOUND when the parent concert does not exist
+[22m[39m{"level":"warn","type":"api_error","requestId":"a68e0dd2-13ca-44fc-b7ab-3f67d54055ed","method":"POST","path":"/api/concerts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/ticket-categories","statusCode":404,"code":"CONCERT_NOT_FOUND","diagnostic":"Concert not found"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects invalid pagination and sort fields
+[22m[39m{"level":"warn","type":"api_error","requestId":"10d3d4d6-e7f7-4bb9-8200-5b930af85e6e","method":"GET","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mreturns CONCERT_NOT_FOUND when the parent concert does not exist
+[22m[39m{"level":"warn","type":"api_error","requestId":"dc93453a-f616-442c-9cf7-006617a34069","method":"GET","path":"/api/concerts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/ticket-categories","statusCode":404,"code":"CONCERT_NOT_FOUND","diagnostic":"Concert not found"}
+
+ [32m✓[39m src/middleware/foundation.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 112[2mms[22m[39m
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects invalid pagination and sort fields
+[22m[39m{"level":"warn","type":"api_error","requestId":"a598ff4e-e409-4e88-9a32-572c1522a9f8","method":"GET","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects invalid pagination and sort fields
+[22m[39m{"level":"warn","type":"api_error","requestId":"bf9ee5e0-2681-4c8f-a6d4-2795b0f7b012","method":"GET","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects invalid pagination and sort fields
+[22m[39m{"level":"warn","type":"api_error","requestId":"4489ed8c-5317-47b1-9dda-9d6add53fd39","method":"GET","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects invalid pagination and sort fields
+[22m[39m{"level":"warn","type":"api_error","requestId":"3ca8085e-62e7-4a1e-b612-597d659040e7","method":"GET","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid list parameters and parent IDs
+[22m[39m{"level":"warn","type":"api_error","requestId":"a34dbd04-3547-48e4-9723-6e85782cae9d","method":"GET","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mrejects invalid pagination and sort fields
+[22m[39m{"level":"warn","type":"api_error","requestId":"8d49f610-2ded-42d3-9027-3aa1788ac695","method":"GET","path":"/api/concerts","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid list parameters and parent IDs
+[22m[39m{"level":"warn","type":"api_error","requestId":"a8730c32-bc17-4802-b6a2-7edc95f0115d","method":"GET","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid list parameters and parent IDs
+[22m[39m{"level":"warn","type":"api_error","requestId":"99bea485-1540-4c34-911c-f2f9c42b78c6","method":"GET","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mupdates only provided fields and rejects empty or missing updates
+[22m[39m{"level":"warn","type":"api_error","requestId":"f5f6ff15-c4e6-4313-bb21-4316a8139e45","method":"PATCH","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid list parameters and parent IDs
+[22m[39m{"level":"warn","type":"api_error","requestId":"e06d2ef7-02a1-4509-b287-62a55e318f49","method":"GET","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mupdates only provided fields and rejects empty or missing updates
+[22m[39m{"level":"warn","type":"api_error","requestId":"780f8e16-cdb3-4a57-8a81-f10c626a1ce4","method":"PATCH","path":"/api/concerts/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","statusCode":404,"code":"CONCERT_NOT_FOUND","diagnostic":"Concert not found"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects invalid list parameters and parent IDs
+[22m[39m{"level":"warn","type":"api_error","requestId":"b9f2da7f-538b-4efd-a3be-e2d7f89c6df2","method":"GET","path":"/api/concerts/not-a-uuid/ticket-categories","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mvalidates path IDs and protects automation history from deletion
+[22m[39m{"level":"warn","type":"api_error","requestId":"2900a016-8957-41f8-9a4c-c7a8a6649197","method":"GET","path":"/api/concerts/not-a-uuid","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mvalidates path IDs and protects automation history from deletion
+[22m[39m{"level":"warn","type":"api_error","requestId":"38c5c8a7-7be1-4cb4-b6b6-b40c32fdd626","method":"DELETE","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000","statusCode":409,"code":"CONCERT_HAS_HISTORY","diagnostic":"Concert cannot be deleted because it has automation history"}
+
+[90mstderr[2m | src/modules/concerts/concert.routes.test.ts[2m > [22m[2mConcert API integration[2m > [22m[2mvalidates path IDs and protects automation history from deletion
+[22m[39m{"level":"warn","type":"api_error","requestId":"8f0c8daf-66f0-4e8d-90f5-5f9b21fd67fd","method":"DELETE","path":"/api/concerts/550e8400-e29b-41d4-a716-446655440000","statusCode":404,"code":"CONCERT_NOT_FOUND","diagnostic":"Concert not found"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects an invalid final seat state and leaves the category unchanged
+[22m[39m{"level":"warn","type":"api_error","requestId":"badefc8d-7165-4bc5-b8c3-6f0a52d273df","method":"PATCH","path":"/api/ticket-categories/7ba7b810-9dad-41d1-80b4-00c04fd430c8","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+ [32m✓[39m src/modules/concerts/concert.routes.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 153[2mms[22m[39m
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mrejects an invalid final seat state and leaves the category unchanged
+[22m[39m{"level":"warn","type":"api_error","requestId":"c7321fcc-27c5-4aa2-879b-49275ce52b0a","method":"PATCH","path":"/api/ticket-categories/7ba7b810-9dad-41d1-80b4-00c04fd430c8","statusCode":400,"code":"INVALID_SEAT_AVAILABILITY","diagnostic":"availableSeats cannot exceed totalSeats"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mkeeps concurrent seat updates from leaving invalid values
+[22m[39m{"level":"warn","type":"api_error","requestId":"b0e21b1b-b021-49ae-a19f-faa79144b56b","method":"PATCH","path":"/api/ticket-categories/7ba7b810-9dad-41d1-80b4-00c04fd430c8","statusCode":400,"code":"INVALID_SEAT_AVAILABILITY","diagnostic":"availableSeats cannot exceed totalSeats"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mreturns 404 for missing categories and deletes only the selected category
+[22m[39m{"level":"warn","type":"api_error","requestId":"b0d6c242-dff0-4d75-90c8-3ddf5e4e1a8b","method":"GET","path":"/api/ticket-categories/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","statusCode":404,"code":"TICKET_CATEGORY_NOT_FOUND","diagnostic":"Ticket category not found"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mreturns 404 for missing categories and deletes only the selected category
+[22m[39m{"level":"warn","type":"api_error","requestId":"824bdedd-ae45-429a-8acb-ab04b8e6589b","method":"GET","path":"/api/ticket-categories/not-a-uuid","statusCode":400,"code":"VALIDATION_ERROR","diagnostic":"Validation failed"}
+
+[90mstderr[2m | src/modules/ticket-categories/ticket-category.routes.test.ts[2m > [22m[2mTicket Category API integration[2m > [22m[2mreturns 404 for missing categories and deletes only the selected category
+[22m[39m{"level":"warn","type":"api_error","requestId":"9cdce012-7741-4692-ba09-1b48f77924e1","method":"DELETE","path":"/api/ticket-categories/7ba7b812-9dad-41d1-80b4-00c04fd430c8","statusCode":404,"code":"TICKET_CATEGORY_NOT_FOUND","diagnostic":"Ticket category not found"}
+
+ [32m✓[39m src/modules/ticket-categories/ticket-category.routes.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 178[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m40 passed[39m[22m[90m (40)[39m
+[2m   Start at [22m 01:54:40
+[2m   Duration [22m 1.99s[2m (transform 542ms, setup 0ms, collect 5.34s, tests 551ms, environment 2ms, prepare 1.76s)[22m
 
