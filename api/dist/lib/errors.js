@@ -105,6 +105,13 @@ export class ApiError extends Error {
             message: "Automation run not found"
         });
     }
+    static notificationNotFound() {
+        return new ApiError({
+            statusCode: 404,
+            code: "NOTIFICATION_NOT_FOUND",
+            message: "Notification not found"
+        });
+    }
     static taskRunNotEligible() {
         return new ApiError({
             statusCode: 409,

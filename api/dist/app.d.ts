@@ -5,6 +5,7 @@ import type { TicketCategoryRepositoryPort } from "./modules/ticket-categories/t
 import type { AutomationTaskRepositoryPort } from "./modules/automation-tasks/automation-task.repository.js";
 import type { AutomationRunRepositoryPort } from "./modules/automation-runs/automation-run.repository.js";
 import type { AutomationExecutionEnqueuer } from "./modules/automation-runs/automation-run.service.js";
+import type { LifecycleNotificationPort, NotificationServicePort } from "@concert/notifications";
 export interface CreateAppOptions {
     corsOrigin: string;
     healthDeps?: HealthRouterDeps;
@@ -13,6 +14,8 @@ export interface CreateAppOptions {
     automationTaskRepository?: AutomationTaskRepositoryPort;
     automationRunRepository?: AutomationRunRepositoryPort;
     automationExecutionEnqueuer?: AutomationExecutionEnqueuer;
+    notificationService?: NotificationServicePort;
+    lifecycleNotifications?: LifecycleNotificationPort;
     disableRequestLogging?: boolean;
     registerExtraRoutes?: (app: Express) => void;
 }

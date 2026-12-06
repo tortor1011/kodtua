@@ -28,9 +28,25 @@ export class AutomationRunWorkerRepository {
     async findTask(taskId) {
         const task = await this.client.automationTask.findUnique({
             where: { id: taskId },
-            select: { id: true, status: true, config: true }
+            select: {
+                id: true,
+                status: true,
+                config: true,
+                name: true,
+                concertId: true,
+                concert: { select: { name: true } }
+            }
         });
-        return task;
+        return task
+            ? {
+                id: task.id,
+                status: task.status,
+                config: task.config,
+                name: task.name,
+                concertId: task.concertId,
+                concertName: task.concert.name
+            }
+            : null;
     }
     async claimRun(runId, taskId, staleBefore, now) {
         const result = await this.client.automationRun.updateMany({

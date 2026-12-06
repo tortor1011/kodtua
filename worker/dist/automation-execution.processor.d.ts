@@ -1,4 +1,5 @@
 import { type AutomationExecutionJobPayload, type AutomationExecutionJobResult, type MockAutomationExecutionResult } from "@concert/shared";
+import { type LifecycleNotificationPort } from "@concert/notifications";
 import { type AutomationRunWorkerRepositoryPort, type AutomationTaskSnapshot } from "./automation-run.repository.js";
 export interface AutomationExecutionJobInput {
     id?: string;
@@ -13,12 +14,14 @@ export declare function executeMockAutomation(_task: AutomationTaskSnapshot): Pr
 export declare class AutomationExecutionProcessor {
     private readonly repository;
     private readonly handler;
-    constructor(repository?: AutomationRunWorkerRepositoryPort, handler?: MockAutomationHandler);
+    private readonly notifications;
+    constructor(repository?: AutomationRunWorkerRepositoryPort, handler?: MockAutomationHandler, notifications?: LifecycleNotificationPort);
     process(job: AutomationExecutionJobInput): Promise<AutomationExecutionJobResult>;
     recordFinalFailure(payload: AutomationExecutionJobPayload, error: unknown): Promise<void>;
     private isValidConfiguration;
     private failRun;
     private cancelRun;
     private failTaskIfAllowed;
+    private notifyRun;
     private ignored;
 }

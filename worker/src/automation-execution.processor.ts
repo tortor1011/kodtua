@@ -14,6 +14,11 @@ import {
 } from "@concert/shared";
 import { sanitizeRedisError } from "@concert/queue";
 import {
+  NotificationService,
+  safelyCreateLifecycleNotification,
+  type LifecycleNotificationPort
+} from "@concert/notifications";
+import {
   AutomationRunWorkerRepository,
   isTerminalRunStatus,
   type AutomationRunWorkerRepositoryPort,
@@ -59,7 +64,9 @@ export class AutomationExecutionProcessor {
   constructor(
     private readonly repository: AutomationRunWorkerRepositoryPort =
       new AutomationRunWorkerRepository(),
-    private readonly handler: MockAutomationHandler = executeMockAutomation
+    private readonly handler: MockAutomationHandler = executeMockAutomation,
+    private readonly notifications: LifecycleNotificationPort =
+      new NotificationService()
   ) {}
 
   async process(
@@ -118,6 +125,7 @@ export class AutomationExecutionProcessor {
       );
       if (failed) {
         await this.failTaskIfAllowed(task);
+        await this.notifyRun("RUN_FAILED", task, payload.runId);
       }
       return this.ignored(payload);
     }
@@ -141,6 +149,15 @@ export class AutomationExecutionProcessor {
       );
       if (transitioned) {
         task = { ...task, status: AutomationStatus.MONITORING };
+        await safelyCreateLifecycleNotification(this.notifications, {
+          type: "TASK_STARTED",
+          taskId: task.id,
+          taskName: task.name,
+          concertId: task.concertId,
+          concertName: task.concertName,
+          runId: payload.runId,
+          eventId: payload.runId
+        });
       } else {
         const latestTask = await this.repository.findTask(payload.taskId);
         if (!latestTask || latestTask.status !== AutomationStatus.MONITORING) {
@@ -179,6 +196,7 @@ export class AutomationExecutionProcessor {
       );
       if (failed) {
         await this.failTaskIfAllowed(task);
+        await this.notifyRun("RUN_FAILED", task, payload.runId);
       }
       throw new Error("Automation execution failed");
     }
@@ -193,6 +211,7 @@ export class AutomationExecutionProcessor {
     if (!succeeded) {
       return this.ignored(payload);
     }
+    await this.notifyRun("RUN_SUCCEEDED", task, payload.runId);
     return { ...payload, outcome: "SUCCEEDED" };
   }
 
@@ -215,6 +234,7 @@ export class AutomationExecutionProcessor {
     const task = await this.repository.findTask(run.taskId);
     if (task) {
       await this.failTaskIfAllowed(task);
+      await this.notifyRun("RUN_FAILED", task, payload.runId);
     }
     console.error(
       `[worker] final automation job failure runId=${run.id} error=${sanitizeWorkerError(error)}`
@@ -268,6 +288,22 @@ export class AutomationExecutionProcessor {
       task.status,
       AutomationStatus.FAILED
     );
+  }
+
+  private notifyRun(
+    type: "RUN_SUCCEEDED" | "RUN_FAILED",
+    task: AutomationTaskSnapshot,
+    runId: string
+  ): Promise<void> {
+    return safelyCreateLifecycleNotification(this.notifications, {
+      type,
+      taskId: task.id,
+      taskName: task.name,
+      concertId: task.concertId,
+      concertName: task.concertName,
+      runId,
+      eventId: runId
+    });
   }
 
   private ignored(

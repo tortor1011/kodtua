@@ -22,6 +22,8 @@ export function createApp(options) {
         automationTaskRepository: options.automationTaskRepository,
         automationRunRepository: options.automationRunRepository,
         automationExecutionEnqueuer: options.automationExecutionEnqueuer,
+        notificationService: options.notificationService,
+        lifecycleNotifications: options.lifecycleNotifications,
         registerExtraRoutes: options.registerExtraRoutes
     });
     app.use(notFoundHandler);

@@ -8,17 +8,17 @@
 [90mstdout[2m | src/processor.test.ts[2m > [22m[2mprocessConcertMonitorJob[2m > [22m[2mprocesses a valid health-check job
 [22m[39m[worker] executed job id=job-123 name=health-check requestedBy=unit-test ok=true
 
- [32m✓[39m src/processor.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/processor.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
 [90mstderr[2m | src/automation-execution.processor.test.ts[2m > [22m[2mAutomationExecutionProcessor[2m > [22m[2mrequeues transient failures and succeeds on the next BullMQ attempt
 [22m[39m[worker] automation handler failed runId=7ba7b810-9dad-41d1-80b4-00c04fd430c8 error=temporary mock error
 
 [90mstderr[2m | src/automation-execution.processor.test.ts[2m > [22m[2mAutomationExecutionProcessor[2m > [22m[2mrecords final failures and transitions the task only through allowed rules
 [22m[39m[worker] automation handler failed runId=7ba7b810-9dad-41d1-80b4-00c04fd430c8 error=final mock error
 
- [32m✓[39m src/automation-execution.processor.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/automation-execution.processor.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
-[2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
-[2m   Start at [22m 02:30:45
-[2m   Duration [22m 1.71s[2m (transform 776ms, setup 0ms, collect 1.44s, tests 21ms, environment 0ms, prepare 671ms)[22m
+[2m      Tests [22m [1m[32m11 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 03:30:52
+[2m   Duration [22m 1.93s[2m (transform 705ms, setup 0ms, collect 1.46s, tests 25ms, environment 0ms, prepare 774ms)[22m
 

@@ -1,6 +1,7 @@
 import { AutomationRunStatus, AutomationStatus } from "@concert/database";
 import { AUTOMATION_EXECUTION_JOB_NAME, automationExecutionJobPayloadSchema, canTransitionTask, mockAutomationExecutionResultSchema, terminalTaskStates } from "@concert/shared";
 import { sanitizeRedisError } from "@concert/queue";
+import { NotificationService, safelyCreateLifecycleNotification } from "@concert/notifications";
 import { AutomationRunWorkerRepository, isTerminalRunStatus } from "./automation-run.repository.js";
 const staleRunThresholdMs = 20_000;
 const startableTaskStates = [
@@ -20,9 +21,11 @@ export async function executeMockAutomation(_task) {
 export class AutomationExecutionProcessor {
     repository;
     handler;
-    constructor(repository = new AutomationRunWorkerRepository(), handler = executeMockAutomation) {
+    notifications;
+    constructor(repository = new AutomationRunWorkerRepository(), handler = executeMockAutomation, notifications = new NotificationService()) {
         this.repository = repository;
         this.handler = handler;
+        this.notifications = notifications;
     }
     async process(job) {
         if (job.name !== AUTOMATION_EXECUTION_JOB_NAME) {
@@ -63,6 +66,7 @@ export class AutomationExecutionProcessor {
             const failed = await this.failRun(payload.runId, payload.taskId, "INVALID_AUTOMATION_CONFIG");
             if (failed) {
                 await this.failTaskIfAllowed(task);
+                await this.notifyRun("RUN_FAILED", task, payload.runId);
             }
             return this.ignored(payload);
         }
@@ -75,6 +79,15 @@ export class AutomationExecutionProcessor {
             const transitioned = await this.repository.transitionTask(task.id, task.status, AutomationStatus.MONITORING);
             if (transitioned) {
                 task = { ...task, status: AutomationStatus.MONITORING };
+                await safelyCreateLifecycleNotification(this.notifications, {
+                    type: "TASK_STARTED",
+                    taskId: task.id,
+                    taskName: task.name,
+                    concertId: task.concertId,
+                    concertName: task.concertName,
+                    runId: payload.runId,
+                    eventId: payload.runId
+                });
             }
             else {
                 const latestTask = await this.repository.findTask(payload.taskId);
@@ -100,6 +113,7 @@ export class AutomationExecutionProcessor {
             const failed = await this.failRun(payload.runId, payload.taskId, "EXECUTION_FAILED");
             if (failed) {
                 await this.failTaskIfAllowed(task);
+                await this.notifyRun("RUN_FAILED", task, payload.runId);
             }
             throw new Error("Automation execution failed");
         }
@@ -108,6 +122,7 @@ export class AutomationExecutionProcessor {
         if (!succeeded) {
             return this.ignored(payload);
         }
+        await this.notifyRun("RUN_SUCCEEDED", task, payload.runId);
         return { ...payload, outcome: "SUCCEEDED" };
     }
     async recordFinalFailure(payload, error) {
@@ -122,6 +137,7 @@ export class AutomationExecutionProcessor {
         const task = await this.repository.findTask(run.taskId);
         if (task) {
             await this.failTaskIfAllowed(task);
+            await this.notifyRun("RUN_FAILED", task, payload.runId);
         }
         console.error(`[worker] final automation job failure runId=${run.id} error=${sanitizeWorkerError(error)}`);
     }
@@ -141,6 +157,17 @@ export class AutomationExecutionProcessor {
             return;
         }
         await this.repository.transitionTask(task.id, task.status, AutomationStatus.FAILED);
+    }
+    notifyRun(type, task, runId) {
+        return safelyCreateLifecycleNotification(this.notifications, {
+            type,
+            taskId: task.id,
+            taskName: task.name,
+            concertId: task.concertId,
+            concertName: task.concertName,
+            runId,
+            eventId: runId
+        });
     }
     ignored(payload) {
         return { ...payload, outcome: "IGNORED" };

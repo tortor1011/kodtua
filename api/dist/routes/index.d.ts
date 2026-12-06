@@ -5,6 +5,7 @@ import type { TicketCategoryRepositoryPort } from "../modules/ticket-categories/
 import type { AutomationTaskRepositoryPort } from "../modules/automation-tasks/automation-task.repository.js";
 import type { AutomationRunRepositoryPort } from "../modules/automation-runs/automation-run.repository.js";
 import type { AutomationExecutionEnqueuer } from "../modules/automation-runs/automation-run.service.js";
+import { type LifecycleNotificationPort, type NotificationServicePort } from "@concert/notifications";
 export interface RegisterRoutesOptions {
     healthDeps?: HealthRouterDeps;
     concertRepository?: ConcertRepositoryPort;
@@ -12,6 +13,8 @@ export interface RegisterRoutesOptions {
     automationTaskRepository?: AutomationTaskRepositoryPort;
     automationRunRepository?: AutomationRunRepositoryPort;
     automationExecutionEnqueuer?: AutomationExecutionEnqueuer;
+    notificationService?: NotificationServicePort;
+    lifecycleNotifications?: LifecycleNotificationPort;
     registerExtraRoutes?: (app: Express) => void;
 }
 export declare function registerRoutes(app: Express, options?: RegisterRoutesOptions): void;

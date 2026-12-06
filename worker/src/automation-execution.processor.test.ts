@@ -2,7 +2,12 @@ import {
   AutomationRunStatus,
   AutomationStatus
 } from "@concert/database";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type {
+  LifecycleNotificationInput,
+  LifecycleNotificationPort,
+  NotificationCreateOutcome
+} from "@concert/notifications";
 import {
   AutomationExecutionProcessor,
   type AutomationExecutionJobInput
@@ -17,6 +22,22 @@ const taskId = "550e8400-e29b-41d4-a716-446655440000";
 const secondTaskId = "6ba7b810-9dad-41d1-80b4-00c04fd430c8";
 const runId = "7ba7b810-9dad-41d1-80b4-00c04fd430c8";
 const secondRunId = "7ba7b811-9dad-41d1-80b4-00c04fd430c8";
+const concertId = "9ba7b810-9dad-41d1-80b4-00c04fd430c8";
+
+class RecordingLifecycleNotifications implements LifecycleNotificationPort {
+  readonly events: LifecycleNotificationInput[] = [];
+  fail = false;
+
+  async createLifecycleNotification(
+    input: LifecycleNotificationInput
+  ): Promise<NotificationCreateOutcome> {
+    if (this.fail) {
+      throw new Error("notification store unavailable");
+    }
+    this.events.push(input);
+    return "created";
+  }
+}
 
 interface FakeRun extends AutomationRunSnapshot {
   finishedAt: Date | null;
@@ -53,7 +74,14 @@ class InMemoryAutomationRunRepository
     status: AutomationStatus = AutomationStatus.IDLE,
     config: AutomationTaskSnapshot["config"] = null
   ): void {
-    this.tasks.set(id, { id, status, config });
+    this.tasks.set(id, {
+      id,
+      status,
+      config,
+      name: `Task ${id}`,
+      concertId,
+      concertName: "Example Concert"
+    });
   }
 
   async findRun(id: string): Promise<AutomationRunSnapshot | null> {
@@ -202,12 +230,23 @@ function job(
   };
 }
 
+function createProcessor(
+  repository: AutomationRunWorkerRepositoryPort,
+  notifications: LifecycleNotificationPort,
+  handler?: (
+    task: AutomationTaskSnapshot
+  ) => Promise<{ mode: "mock"; outcome: "processed" }>
+): AutomationExecutionProcessor {
+  return new AutomationExecutionProcessor(repository, handler, notifications);
+}
+
 describe("AutomationExecutionProcessor", () => {
   it("moves an eligible task to MONITORING and completes the run with a mock result", async () => {
     const repository = new InMemoryAutomationRunRepository();
     repository.addRun(runId, taskId);
     repository.addTask(taskId);
-    const processor = new AutomationExecutionProcessor(repository);
+    const notifications = new RecordingLifecycleNotifications();
+    const processor = createProcessor(repository, notifications);
 
     const result = await processor.process(job());
 
@@ -220,14 +259,22 @@ describe("AutomationExecutionProcessor", () => {
     expect(repository.tasks.get(taskId)?.status).toBe(
       AutomationStatus.MONITORING
     );
+    expect(notifications.events.map((event) => event.type)).toEqual([
+      "TASK_STARTED",
+      "RUN_SUCCEEDED"
+    ]);
+    expect(notifications.events[1]?.runId).toBe(runId);
+    expect((await processor.process(job())).outcome).toBe("IGNORED");
+    expect(notifications.events).toHaveLength(2);
   });
 
   it("handles missing and mismatched runs without executing the handler", async () => {
     const repository = new InMemoryAutomationRunRepository();
     repository.addRun(runId, taskId);
     repository.addTask(taskId);
+    const notifications = new RecordingLifecycleNotifications();
     let executions = 0;
-    const processor = new AutomationExecutionProcessor(repository, async () => {
+    const processor = createProcessor(repository, notifications, async () => {
       executions += 1;
       return { mode: "mock", outcome: "processed" };
     });
@@ -238,28 +285,32 @@ describe("AutomationExecutionProcessor", () => {
     );
     expect(repository.runs.get(runId)?.status).toBe(AutomationRunStatus.FAILED);
     expect(executions).toBe(0);
+    expect(notifications.events).toHaveLength(0);
   });
 
   it("does not execute a terminal run again", async () => {
     const repository = new InMemoryAutomationRunRepository();
     repository.addRun(runId, taskId, AutomationRunStatus.SUCCEEDED);
     repository.addTask(taskId);
+    const notifications = new RecordingLifecycleNotifications();
     let executions = 0;
-    const processor = new AutomationExecutionProcessor(repository, async () => {
+    const processor = createProcessor(repository, notifications, async () => {
       executions += 1;
       return { mode: "mock", outcome: "processed" };
     });
 
     expect((await processor.process(job())).outcome).toBe("IGNORED");
     expect(executions).toBe(0);
+    expect(notifications.events).toHaveLength(0);
   });
 
   it("requeues transient failures and succeeds on the next BullMQ attempt", async () => {
     const repository = new InMemoryAutomationRunRepository();
     repository.addRun(runId, taskId);
     repository.addTask(taskId);
+    const notifications = new RecordingLifecycleNotifications();
     let executions = 0;
-    const processor = new AutomationExecutionProcessor(repository, async () => {
+    const processor = createProcessor(repository, notifications, async () => {
       executions += 1;
       if (executions === 1) {
         throw new Error("temporary mock error");
@@ -277,13 +328,18 @@ describe("AutomationExecutionProcessor", () => {
     expect(repository.runs.get(runId)?.status).toBe(
       AutomationRunStatus.SUCCEEDED
     );
+    expect(notifications.events.map((event) => event.type)).toEqual([
+      "TASK_STARTED",
+      "RUN_SUCCEEDED"
+    ]);
   });
 
   it("records final failures and transitions the task only through allowed rules", async () => {
     const repository = new InMemoryAutomationRunRepository();
     repository.addRun(runId, taskId);
     repository.addTask(taskId);
-    const processor = new AutomationExecutionProcessor(repository, async () => {
+    const notifications = new RecordingLifecycleNotifications();
+    const processor = createProcessor(repository, notifications, async () => {
       throw new Error("final mock error");
     });
 
@@ -296,6 +352,14 @@ describe("AutomationExecutionProcessor", () => {
     });
     expect(repository.runs.get(runId)?.finishedAt).toBeInstanceOf(Date);
     expect(repository.tasks.get(taskId)?.status).toBe(AutomationStatus.FAILED);
+    expect(notifications.events.filter((event) => event.type === "RUN_FAILED"))
+      .toHaveLength(1);
+    await processor.recordFinalFailure(
+      { runId, taskId },
+      new Error("duplicate final failure callback")
+    );
+    expect(notifications.events.filter((event) => event.type === "RUN_FAILED"))
+      .toHaveLength(1);
   });
 
   it("leaves a run queued when the database claim update fails and continues with later jobs", async () => {
@@ -304,7 +368,8 @@ describe("AutomationExecutionProcessor", () => {
     repository.addRun(secondRunId, secondTaskId);
     repository.addTask(taskId);
     repository.addTask(secondTaskId);
-    const processor = new AutomationExecutionProcessor(repository);
+    const notifications = new RecordingLifecycleNotifications();
+    const processor = createProcessor(repository, notifications);
     repository.failClaim = true;
 
     await expect(processor.process(job())).rejects.toThrow("database claim failed");
@@ -317,11 +382,33 @@ describe("AutomationExecutionProcessor", () => {
     expect(nextResult.outcome).toBe("SUCCEEDED");
   });
 
+  it("does not let notification storage failure affect a successful run", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId);
+    const notifications = new RecordingLifecycleNotifications();
+    notifications.fail = true;
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const result = await createProcessor(repository, notifications).process(
+        job()
+      );
+      expect(result.outcome).toBe("SUCCEEDED");
+      expect(repository.runs.get(runId)?.status).toBe(
+        AutomationRunStatus.SUCCEEDED
+      );
+      expect(errorSpy).toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("does not transition an ineligible task and cancels its queued run", async () => {
     const repository = new InMemoryAutomationRunRepository();
     repository.addRun(runId, taskId);
     repository.addTask(taskId, AutomationStatus.PAUSED);
-    const processor = new AutomationExecutionProcessor(repository);
+    const notifications = new RecordingLifecycleNotifications();
+    const processor = createProcessor(repository, notifications);
 
     expect((await processor.process(job())).outcome).toBe("IGNORED");
     expect(repository.runs.get(runId)?.status).toBe(

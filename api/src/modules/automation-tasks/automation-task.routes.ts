@@ -10,13 +10,15 @@ import {
 } from "./automation-task.schema.js";
 import { createAutomationTaskController } from "./automation-task.controller.js";
 import { AutomationTaskService } from "./automation-task.service.js";
+import type { LifecycleNotificationPort } from "@concert/notifications";
 
 export function createAutomationTaskRouter(
-  repository?: AutomationTaskRepositoryPort
+  repository?: AutomationTaskRepositoryPort,
+  notifications?: LifecycleNotificationPort
 ): Router {
   const router = Router();
   const controller = createAutomationTaskController(
-    new AutomationTaskService(repository)
+    new AutomationTaskService(repository, notifications)
   );
 
   router.get(

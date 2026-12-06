@@ -7,6 +7,11 @@ import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../../app.js";
 import type {
+  LifecycleNotificationInput,
+  LifecycleNotificationPort,
+  NotificationCreateOutcome
+} from "@concert/notifications";
+import type {
   AutomationTaskDetails,
   AutomationTaskListResult,
   AutomationTaskRepositoryPort,
@@ -24,6 +29,17 @@ const categoryId = "7ba7b810-9dad-41d1-80b4-00c04fd430c8";
 const foreignCategoryId = "7ba7b811-9dad-41d1-80b4-00c04fd430c8";
 const firstTaskId = "8ba7b810-9dad-41d1-80b4-00c04fd430c8";
 const secondTaskId = "8ba7b811-9dad-41d1-80b4-00c04fd430c8";
+
+class RecordingLifecycleNotifications implements LifecycleNotificationPort {
+  readonly events: LifecycleNotificationInput[] = [];
+
+  async createLifecycleNotification(
+    input: LifecycleNotificationInput
+  ): Promise<NotificationCreateOutcome> {
+    this.events.push(input);
+    return "created";
+  }
+}
 
 function category(id: string, parentConcertId: string): TicketCategory {
   const timestamp = new Date("2026-01-01T00:00:00.000Z");
@@ -238,14 +254,17 @@ class InMemoryAutomationTaskRepository implements AutomationTaskRepositoryPort {
 
 describe("Automation Task API integration", () => {
   let repository: InMemoryAutomationTaskRepository;
+  let notifications: RecordingLifecycleNotifications;
   let app: ReturnType<typeof createApp>;
 
   beforeEach(() => {
     repository = new InMemoryAutomationTaskRepository();
+    notifications = new RecordingLifecycleNotifications();
     app = createApp({
       corsOrigin: "http://localhost:3000",
       disableRequestLogging: true,
-      automationTaskRepository: repository
+      automationTaskRepository: repository,
+      lifecycleNotifications: notifications
     });
   });
 
@@ -470,6 +489,51 @@ describe("Automation Task API integration", () => {
       .post(`/api/automation-tasks/${firstTaskId}/transitions`)
       .send({ to: "NOT_A_STATE" });
     expect(unknownState.status).toBe(400);
+  });
+
+  it("notifies only after scheduled and lifecycle transitions succeed", async () => {
+    const scheduled = await request(app)
+      .post("/api/automation-tasks")
+      .send({
+        concertId,
+        name: "Notification lifecycle",
+        scheduledAt: "2099-01-01T00:00:00.000Z"
+      });
+    const scheduledTaskId = scheduled.body.data.id;
+    expect(notifications.events.map((event) => event.type)).toEqual([
+      "TASK_SCHEDULED"
+    ]);
+
+    const started = await request(app)
+      .post(`/api/automation-tasks/${firstTaskId}/transitions`)
+      .send({ to: "MONITORING" });
+    expect(started.status).toBe(200);
+    const invalid = await request(app)
+      .post(`/api/automation-tasks/${firstTaskId}/transitions`)
+      .send({ to: "COMPLETED" });
+    expect(invalid.status).toBe(409);
+
+    await request(app)
+      .post(`/api/automation-tasks/${firstTaskId}/transitions`)
+      .send({ to: "EVENT_AVAILABLE" });
+    await request(app)
+      .post(`/api/automation-tasks/${firstTaskId}/transitions`)
+      .send({ to: "AWAITING_USER" });
+    await request(app)
+      .post(`/api/automation-tasks/${firstTaskId}/transitions`)
+      .send({ to: "CANCELLED" });
+
+    expect(notifications.events.map((event) => event.type)).toEqual([
+      "TASK_SCHEDULED",
+      "TASK_STARTED",
+      "EVENT_AVAILABLE",
+      "USER_ACTION_REQUIRED",
+      "TASK_CANCELLED"
+    ]);
+    expect(notifications.events[0]).toMatchObject({
+      taskId: scheduledTaskId,
+      type: "TASK_SCHEDULED"
+    });
   });
 
   it("does not silently overwrite concurrent transition requests", async () => {

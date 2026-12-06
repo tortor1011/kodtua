@@ -24,6 +24,7 @@ export declare class ApiError extends Error {
     static taskNotMutable(): ApiError;
     static scheduledAtNotMutable(): ApiError;
     static automationRunNotFound(): ApiError;
+    static notificationNotFound(): ApiError;
     static taskRunNotEligible(): ApiError;
     static taskRunAlreadyActive(): ApiError;
     static invalidAutomationConfig(): ApiError;

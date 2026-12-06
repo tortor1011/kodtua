@@ -11,6 +11,9 @@ export interface AutomationTaskSnapshot {
     id: string;
     status: SharedAutomationStatus;
     config: Prisma.JsonValue | null;
+    name: string;
+    concertId: string;
+    concertName: string;
 }
 export interface AutomationRunWorkerRepositoryPort {
     findRun(runId: string): Promise<AutomationRunSnapshot | null>;

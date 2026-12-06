@@ -1,4 +1,9 @@
 import { AutomationStatus } from "@concert/database";
+import {
+  NotificationService,
+  safelyCreateLifecycleNotification,
+  type LifecycleNotificationPort
+} from "@concert/notifications";
 import { buildPaginationMeta } from "../../lib/response.js";
 import { ApiError } from "../../lib/errors.js";
 import type { PaginationMeta } from "../../types/api.js";
@@ -25,7 +30,9 @@ export interface ListedAutomationTasks {
 export class AutomationTaskService {
   constructor(
     private readonly repository: AutomationTaskRepositoryPort =
-      new AutomationTaskRepository()
+      new AutomationTaskRepository(),
+    private readonly notifications: LifecycleNotificationPort =
+      new NotificationService()
   ) {}
 
   async list(query: ListAutomationTasksQuery): Promise<ListedAutomationTasks> {
@@ -63,7 +70,19 @@ export class AutomationTaskService {
       scheduledAt && scheduledAt.getTime() > Date.now()
         ? AutomationStatus.SCHEDULED
         : AutomationStatus.IDLE;
-    return this.repository.create(data, scheduledAt, status);
+    const task = await this.repository.create(data, scheduledAt, status);
+    if (status === AutomationStatus.SCHEDULED && scheduledAt) {
+      await safelyCreateLifecycleNotification(this.notifications, {
+        type: "TASK_SCHEDULED",
+        taskId: task.id,
+        taskName: task.name,
+        concertId: task.concert.id,
+        concertName: task.concert.name,
+        eventId: scheduledAt.toISOString(),
+        scheduledAt: scheduledAt.toISOString()
+      });
+    }
+    return task;
   }
 
   async update(
@@ -121,7 +140,27 @@ export class AutomationTaskService {
         currentState: currentTask.status
       });
     }
-    return this.get(id);
+    const updatedTask = await this.get(id);
+    const scheduleChanged =
+      data.scheduledAt !== undefined &&
+      (scheduledAt?.getTime() ?? null) !==
+        (task.scheduledAt?.getTime() ?? null);
+    if (
+      scheduleChanged &&
+      updatedTask.status === AutomationStatus.SCHEDULED &&
+      updatedTask.scheduledAt
+    ) {
+      await safelyCreateLifecycleNotification(this.notifications, {
+        type: "TASK_SCHEDULED",
+        taskId: updatedTask.id,
+        taskName: updatedTask.name,
+        concertId: updatedTask.concert.id,
+        concertName: updatedTask.concert.name,
+        eventId: updatedTask.updatedAt.toISOString(),
+        scheduledAt: updatedTask.scheduledAt.toISOString()
+      });
+    }
+    return updatedTask;
   }
 
   async transition(
@@ -148,7 +187,28 @@ export class AutomationTaskService {
         requestedTargetState
       );
     }
-    return this.get(id);
+    const updatedTask = await this.get(id);
+    const notificationType = this.notificationTypeForTransition(
+      requestedTargetState
+    );
+    if (notificationType) {
+      await safelyCreateLifecycleNotification(this.notifications, {
+        type: notificationType,
+        taskId: updatedTask.id,
+        taskName: updatedTask.name,
+        concertId: updatedTask.concert.id,
+        concertName: updatedTask.concert.name,
+        eventId:
+          requestedTargetState === AutomationStatus.SCHEDULED &&
+          updatedTask.scheduledAt
+            ? updatedTask.scheduledAt.toISOString()
+            : updatedTask.updatedAt.toISOString(),
+        ...(updatedTask.scheduledAt
+          ? { scheduledAt: updatedTask.scheduledAt.toISOString() }
+          : {})
+      });
+    }
+    return updatedTask;
   }
 
   async delete(id: string): Promise<void> {
@@ -158,6 +218,31 @@ export class AutomationTaskService {
     }
     if (result === "has_history") {
       throw ApiError.taskHasHistory();
+    }
+  }
+
+  private notificationTypeForTransition(
+    target: AutomationStatus
+  ):
+    | "TASK_SCHEDULED"
+    | "TASK_STARTED"
+    | "EVENT_AVAILABLE"
+    | "USER_ACTION_REQUIRED"
+    | "TASK_CANCELLED"
+    | null {
+    switch (target) {
+      case AutomationStatus.SCHEDULED:
+        return "TASK_SCHEDULED";
+      case AutomationStatus.MONITORING:
+        return "TASK_STARTED";
+      case AutomationStatus.EVENT_AVAILABLE:
+        return "EVENT_AVAILABLE";
+      case AutomationStatus.AWAITING_USER:
+        return "USER_ACTION_REQUIRED";
+      case AutomationStatus.CANCELLED:
+        return "TASK_CANCELLED";
+      default:
+        return null;
     }
   }
 }

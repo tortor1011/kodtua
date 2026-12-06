@@ -1,3 +1,4 @@
 import { Router } from "express";
 import type { AutomationTaskRepositoryPort } from "./automation-task.repository.js";
-export declare function createAutomationTaskRouter(repository?: AutomationTaskRepositoryPort): Router;
+import type { LifecycleNotificationPort } from "@concert/notifications";
+export declare function createAutomationTaskRouter(repository?: AutomationTaskRepositoryPort, notifications?: LifecycleNotificationPort): Router;

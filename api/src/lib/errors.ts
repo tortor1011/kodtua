@@ -131,6 +131,14 @@ export class ApiError extends Error {
     });
   }
 
+  static notificationNotFound(): ApiError {
+    return new ApiError({
+      statusCode: 404,
+      code: "NOTIFICATION_NOT_FOUND",
+      message: "Notification not found"
+    });
+  }
+
   static taskRunNotEligible(): ApiError {
     return new ApiError({
       statusCode: 409,

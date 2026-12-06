@@ -12,6 +12,7 @@
   "dependencies": {
     "@concert/config": "workspace:*",
     "@concert/database": "workspace:*",
+    "@concert/notifications": "workspace:*",
     "@concert/queue": "workspace:*",
     "@concert/shared": "workspace:*",
     "bullmq": "^5.45.0"
