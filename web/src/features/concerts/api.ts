@@ -5,9 +5,13 @@ import {
 } from "@concert/shared";
 import { apiClient } from "../../lib/api";
 
-export function listConcerts(query: ConcertListQuery = {}) {
+export function listConcerts(
+  query: ConcertListQuery = {},
+  signal?: AbortSignal
+) {
   return apiClient.get("/api/concerts", {
     query,
+    signal,
     dataSchema: concertListDataSchema
   });
 }

@@ -5,9 +5,13 @@ import {
 } from "@concert/shared";
 import { apiClient } from "../../lib/api";
 
-export function listNotifications(query: NotificationListQuery = {}) {
+export function listNotifications(
+  query: NotificationListQuery = {},
+  signal?: AbortSignal
+) {
   return apiClient.get("/api/notifications", {
     query,
+    signal,
     dataSchema: notificationListDataSchema
   });
 }

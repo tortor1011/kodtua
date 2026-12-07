@@ -5,9 +5,13 @@ import {
 } from "@concert/shared";
 import { apiClient } from "../../lib/api";
 
-export function listAutomationTasks(query: AutomationTaskListQuery = {}) {
+export function listAutomationTasks(
+  query: AutomationTaskListQuery = {},
+  signal?: AbortSignal
+) {
   return apiClient.get("/api/automation-tasks", {
     query,
+    signal,
     dataSchema: automationTaskListDataSchema
   });
 }
