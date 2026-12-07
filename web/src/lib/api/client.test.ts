@@ -94,6 +94,14 @@ describe("API client", () => {
     }
   });
 
+  it("explains missing API base URL configuration", () => {
+    expect(
+      apiErrorMessage(
+        new Error("NEXT_PUBLIC_API_URL must be set before making API requests.")
+      )
+    ).toContain("NEXT_PUBLIC_API_URL must be set");
+  });
+
   it("returns undefined for successful empty responses", async () => {
     const client = createApiClient({
       baseUrl: "http://localhost:4000",

@@ -59,9 +59,16 @@ export function isApiError(error: unknown): error is ApiError {
 }
 
 export function apiErrorMessage(error: unknown): string {
-  return isApiError(error)
-    ? error.userMessage
-    : "Something went wrong. Please try again.";
+  if (isApiError(error)) {
+    return error.userMessage;
+  }
+  if (
+    error instanceof Error &&
+    error.message.startsWith("NEXT_PUBLIC_API_URL ")
+  ) {
+    return error.message;
+  }
+  return "Something went wrong. Please try again.";
 }
 
 export type ApiResponse<TData> = ApiSuccessResponse<TData>;
