@@ -27,18 +27,18 @@ export declare const listNotificationsQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodLiteral<"createdAt">>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    limit: number;
     page: number;
-    sortBy: "createdAt";
+    limit: number;
     sortOrder: "asc" | "desc";
+    sortBy: "createdAt";
     type?: "EVENT_AVAILABLE" | "INFO" | "SUCCESS" | "WARNING" | "ERROR" | "TASK_SCHEDULED" | "TASK_STARTED" | "USER_ACTION_REQUIRED" | "RUN_SUCCEEDED" | "RUN_FAILED" | "TASK_CANCELLED" | undefined;
     isRead?: boolean | undefined;
 }, {
     type?: "EVENT_AVAILABLE" | "INFO" | "SUCCESS" | "WARNING" | "ERROR" | "TASK_SCHEDULED" | "TASK_STARTED" | "USER_ACTION_REQUIRED" | "RUN_SUCCEEDED" | "RUN_FAILED" | "TASK_CANCELLED" | undefined;
     isRead?: "true" | "false" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
-    sortBy?: "createdAt" | undefined;
+    limit?: number | undefined;
     sortOrder?: "asc" | "desc" | undefined;
+    sortBy?: "createdAt" | undefined;
 }>;
 export type ListNotificationsQuery = z.infer<typeof listNotificationsQuerySchema>;

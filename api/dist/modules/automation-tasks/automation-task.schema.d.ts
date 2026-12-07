@@ -96,10 +96,10 @@ export declare const listAutomationTasksQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodEnum<["createdAt", "updatedAt", "scheduledAt", "name"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    limit: number;
     page: number;
-    sortBy: "name" | "createdAt" | "updatedAt" | "scheduledAt";
+    limit: number;
     sortOrder: "asc" | "desc";
+    sortBy: "name" | "createdAt" | "updatedAt" | "scheduledAt";
     status?: "CANCELLED" | "COMPLETED" | "IDLE" | "SCHEDULED" | "MONITORING" | "PAUSED" | "EVENT_AVAILABLE" | "AWAITING_USER" | "BOOKING_ASSISTANCE" | "AWAITING_CONFIRMATION" | "FAILED" | undefined;
     search?: string | undefined;
     concertId?: string | undefined;
@@ -107,10 +107,10 @@ export declare const listAutomationTasksQuerySchema: z.ZodObject<{
     status?: "CANCELLED" | "COMPLETED" | "IDLE" | "SCHEDULED" | "MONITORING" | "PAUSED" | "EVENT_AVAILABLE" | "AWAITING_USER" | "BOOKING_ASSISTANCE" | "AWAITING_CONFIRMATION" | "FAILED" | undefined;
     search?: string | undefined;
     concertId?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
-    sortBy?: "name" | "createdAt" | "updatedAt" | "scheduledAt" | undefined;
+    limit?: number | undefined;
     sortOrder?: "asc" | "desc" | undefined;
+    sortBy?: "name" | "createdAt" | "updatedAt" | "scheduledAt" | undefined;
 }>;
 export type CreateAutomationTaskInput = z.infer<typeof createAutomationTaskSchema>;
 export type UpdateAutomationTaskInput = z.infer<typeof updateAutomationTaskSchema>;

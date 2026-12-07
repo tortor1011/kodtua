@@ -115,19 +115,19 @@ export declare const listConcertsQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodEnum<["createdAt", "updatedAt", "name", "artist", "saleStartsAt", "eventDate"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    limit: number;
     page: number;
-    sortBy: "name" | "artist" | "saleStartsAt" | "eventDate" | "createdAt" | "updatedAt";
+    limit: number;
     sortOrder: "asc" | "desc";
+    sortBy: "name" | "artist" | "saleStartsAt" | "eventDate" | "createdAt" | "updatedAt";
     status?: "UPCOMING" | "ON_SALE" | "SOLD_OUT" | "CANCELLED" | "COMPLETED" | undefined;
     search?: string | undefined;
 }, {
     status?: "UPCOMING" | "ON_SALE" | "SOLD_OUT" | "CANCELLED" | "COMPLETED" | undefined;
     search?: string | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
-    sortBy?: "name" | "artist" | "saleStartsAt" | "eventDate" | "createdAt" | "updatedAt" | undefined;
+    limit?: number | undefined;
     sortOrder?: "asc" | "desc" | undefined;
+    sortBy?: "name" | "artist" | "saleStartsAt" | "eventDate" | "createdAt" | "updatedAt" | undefined;
 }>;
 export type CreateConcertInput = z.infer<typeof createConcertSchema>;
 export type UpdateConcertInput = z.infer<typeof updateConcertSchema>;

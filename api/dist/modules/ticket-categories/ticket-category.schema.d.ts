@@ -71,15 +71,15 @@ export declare const listTicketCategoriesQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodEnum<["name", "price", "createdAt", "updatedAt"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    limit: number;
     page: number;
-    sortBy: "name" | "createdAt" | "updatedAt" | "price";
+    limit: number;
     sortOrder: "asc" | "desc";
+    sortBy: "name" | "createdAt" | "updatedAt" | "price";
 }, {
-    limit?: number | undefined;
     page?: number | undefined;
-    sortBy?: "name" | "createdAt" | "updatedAt" | "price" | undefined;
+    limit?: number | undefined;
     sortOrder?: "asc" | "desc" | undefined;
+    sortBy?: "name" | "createdAt" | "updatedAt" | "price" | undefined;
 }>;
 export type CreateTicketCategoryInput = z.infer<typeof createTicketCategorySchema>;
 export type UpdateTicketCategoryInput = z.infer<typeof updateTicketCategorySchema>;

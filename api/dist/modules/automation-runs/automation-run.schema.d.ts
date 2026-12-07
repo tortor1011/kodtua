@@ -26,16 +26,16 @@ export declare const listAutomationRunsQuerySchema: z.ZodObject<{
     sortBy: z.ZodDefault<z.ZodEnum<["createdAt", "startedAt", "finishedAt"]>>;
     sortOrder: z.ZodDefault<z.ZodEnum<["asc", "desc"]>>;
 }, "strict", z.ZodTypeAny, {
-    limit: number;
     page: number;
-    sortBy: "createdAt" | "startedAt" | "finishedAt";
+    limit: number;
     sortOrder: "asc" | "desc";
+    sortBy: "createdAt" | "startedAt" | "finishedAt";
     status?: "CANCELLED" | "FAILED" | "QUEUED" | "PROCESSING" | "SUCCEEDED" | undefined;
 }, {
     status?: "CANCELLED" | "FAILED" | "QUEUED" | "PROCESSING" | "SUCCEEDED" | undefined;
-    limit?: number | undefined;
     page?: number | undefined;
-    sortBy?: "createdAt" | "startedAt" | "finishedAt" | undefined;
+    limit?: number | undefined;
     sortOrder?: "asc" | "desc" | undefined;
+    sortBy?: "createdAt" | "startedAt" | "finishedAt" | undefined;
 }>;
 export type ListAutomationRunsQuery = z.infer<typeof listAutomationRunsQuerySchema>;
