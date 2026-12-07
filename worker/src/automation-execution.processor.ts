@@ -82,7 +82,12 @@ export class AutomationExecutionProcessor {
       return this.ignored(payload);
     }
     if (run.taskId !== payload.taskId) {
-      await this.failRun(run.id, run.taskId, "JOB_TASK_MISMATCH");
+      await this.failRun(
+        run.id,
+        run.taskId,
+        run.claimVersion,
+        "JOB_TASK_MISMATCH"
+      );
       return this.ignored(payload);
     }
     if (isTerminalRunStatus(run.status)) {
@@ -102,25 +107,31 @@ export class AutomationExecutionProcessor {
       return this.ignored(payload);
     }
 
-    const claimed = await this.repository.claimRun(
+    const claimVersion = await this.repository.claimRun(
       payload.runId,
       payload.taskId,
       staleBefore,
       now
     );
-    if (!claimed) {
+    if (claimVersion === null) {
       return this.ignored(payload);
     }
 
     let task = await this.repository.findTask(payload.taskId);
     if (!task) {
-      await this.failRun(payload.runId, payload.taskId, "TASK_NOT_FOUND");
+      await this.failRun(
+        payload.runId,
+        payload.taskId,
+        claimVersion,
+        "TASK_NOT_FOUND"
+      );
       return this.ignored(payload);
     }
     if (!this.isValidConfiguration(task.config)) {
       const failed = await this.failRun(
         payload.runId,
         payload.taskId,
+        claimVersion,
         "INVALID_AUTOMATION_CONFIG"
       );
       if (failed) {
@@ -138,6 +149,7 @@ export class AutomationExecutionProcessor {
         await this.cancelRun(
           payload.runId,
           payload.taskId,
+          claimVersion,
           "TASK_NOT_ELIGIBLE"
         );
         return this.ignored(payload);
@@ -164,6 +176,7 @@ export class AutomationExecutionProcessor {
           await this.cancelRun(
             payload.runId,
             payload.taskId,
+            claimVersion,
             "TASK_STATE_CHANGED"
           );
           return this.ignored(payload);
@@ -185,13 +198,18 @@ export class AutomationExecutionProcessor {
 
       const finalAttempt = job.attemptsMade + 1 >= Math.max(1, job.attempts);
       if (!finalAttempt) {
-        await this.repository.requeueRun(payload.runId, payload.taskId);
+        await this.repository.requeueRun(
+          payload.runId,
+          payload.taskId,
+          claimVersion
+        );
         throw new Error("Automation execution attempt failed");
       }
 
       const failed = await this.failRun(
         payload.runId,
         payload.taskId,
+        claimVersion,
         "EXECUTION_FAILED"
       );
       if (failed) {
@@ -205,6 +223,7 @@ export class AutomationExecutionProcessor {
     const succeeded = await this.repository.markRunSucceeded(
       payload.runId,
       payload.taskId,
+      claimVersion,
       result,
       finishedAt
     );
@@ -226,6 +245,7 @@ export class AutomationExecutionProcessor {
     const failed = await this.failRun(
       run.id,
       run.taskId,
+      run.claimVersion,
       "WORKER_PROCESSING_FAILED"
     );
     if (!failed) {
@@ -251,11 +271,13 @@ export class AutomationExecutionProcessor {
   private async failRun(
     runId: string,
     taskId: string,
+    claimVersion: number,
     errorCode: string
   ): Promise<boolean> {
     return this.repository.markRunFailed(
       runId,
       taskId,
+      claimVersion,
       errorCode,
       "Automation execution failed",
       new Date()
@@ -265,11 +287,13 @@ export class AutomationExecutionProcessor {
   private async cancelRun(
     runId: string,
     taskId: string,
+    claimVersion: number,
     errorCode: string
   ): Promise<void> {
     await this.repository.markRunCancelled(
       runId,
       taskId,
+      claimVersion,
       errorCode,
       "Automation task is not eligible to execute",
       new Date()

@@ -37,7 +37,7 @@ export class AutomationExecutionProcessor {
             return this.ignored(payload);
         }
         if (run.taskId !== payload.taskId) {
-            await this.failRun(run.id, run.taskId, "JOB_TASK_MISMATCH");
+            await this.failRun(run.id, run.taskId, run.claimVersion, "JOB_TASK_MISMATCH");
             return this.ignored(payload);
         }
         if (isTerminalRunStatus(run.status)) {
@@ -53,17 +53,17 @@ export class AutomationExecutionProcessor {
             run.status !== AutomationRunStatus.PROCESSING) {
             return this.ignored(payload);
         }
-        const claimed = await this.repository.claimRun(payload.runId, payload.taskId, staleBefore, now);
-        if (!claimed) {
+        const claimVersion = await this.repository.claimRun(payload.runId, payload.taskId, staleBefore, now);
+        if (claimVersion === null) {
             return this.ignored(payload);
         }
         let task = await this.repository.findTask(payload.taskId);
         if (!task) {
-            await this.failRun(payload.runId, payload.taskId, "TASK_NOT_FOUND");
+            await this.failRun(payload.runId, payload.taskId, claimVersion, "TASK_NOT_FOUND");
             return this.ignored(payload);
         }
         if (!this.isValidConfiguration(task.config)) {
-            const failed = await this.failRun(payload.runId, payload.taskId, "INVALID_AUTOMATION_CONFIG");
+            const failed = await this.failRun(payload.runId, payload.taskId, claimVersion, "INVALID_AUTOMATION_CONFIG");
             if (failed) {
                 await this.failTaskIfAllowed(task);
                 await this.notifyRun("RUN_FAILED", task, payload.runId);
@@ -73,7 +73,7 @@ export class AutomationExecutionProcessor {
         if (task.status !== AutomationStatus.MONITORING) {
             if (!startableTaskStates.includes(task.status) ||
                 !canTransitionTask(task.status, AutomationStatus.MONITORING)) {
-                await this.cancelRun(payload.runId, payload.taskId, "TASK_NOT_ELIGIBLE");
+                await this.cancelRun(payload.runId, payload.taskId, claimVersion, "TASK_NOT_ELIGIBLE");
                 return this.ignored(payload);
             }
             const transitioned = await this.repository.transitionTask(task.id, task.status, AutomationStatus.MONITORING);
@@ -92,7 +92,7 @@ export class AutomationExecutionProcessor {
             else {
                 const latestTask = await this.repository.findTask(payload.taskId);
                 if (!latestTask || latestTask.status !== AutomationStatus.MONITORING) {
-                    await this.cancelRun(payload.runId, payload.taskId, "TASK_STATE_CHANGED");
+                    await this.cancelRun(payload.runId, payload.taskId, claimVersion, "TASK_STATE_CHANGED");
                     return this.ignored(payload);
                 }
                 task = latestTask;
@@ -107,10 +107,10 @@ export class AutomationExecutionProcessor {
             console.error(`[worker] automation handler failed runId=${payload.runId} error=${safeMessage}`);
             const finalAttempt = job.attemptsMade + 1 >= Math.max(1, job.attempts);
             if (!finalAttempt) {
-                await this.repository.requeueRun(payload.runId, payload.taskId);
+                await this.repository.requeueRun(payload.runId, payload.taskId, claimVersion);
                 throw new Error("Automation execution attempt failed");
             }
-            const failed = await this.failRun(payload.runId, payload.taskId, "EXECUTION_FAILED");
+            const failed = await this.failRun(payload.runId, payload.taskId, claimVersion, "EXECUTION_FAILED");
             if (failed) {
                 await this.failTaskIfAllowed(task);
                 await this.notifyRun("RUN_FAILED", task, payload.runId);
@@ -118,7 +118,7 @@ export class AutomationExecutionProcessor {
             throw new Error("Automation execution failed");
         }
         const finishedAt = new Date();
-        const succeeded = await this.repository.markRunSucceeded(payload.runId, payload.taskId, result, finishedAt);
+        const succeeded = await this.repository.markRunSucceeded(payload.runId, payload.taskId, claimVersion, result, finishedAt);
         if (!succeeded) {
             return this.ignored(payload);
         }
@@ -130,7 +130,7 @@ export class AutomationExecutionProcessor {
         if (!run || run.taskId !== payload.taskId || isTerminalRunStatus(run.status)) {
             return;
         }
-        const failed = await this.failRun(run.id, run.taskId, "WORKER_PROCESSING_FAILED");
+        const failed = await this.failRun(run.id, run.taskId, run.claimVersion, "WORKER_PROCESSING_FAILED");
         if (!failed) {
             return;
         }
@@ -145,11 +145,11 @@ export class AutomationExecutionProcessor {
         return (config === null ||
             (typeof config === "object" && config !== null && !Array.isArray(config)));
     }
-    async failRun(runId, taskId, errorCode) {
-        return this.repository.markRunFailed(runId, taskId, errorCode, "Automation execution failed", new Date());
+    async failRun(runId, taskId, claimVersion, errorCode) {
+        return this.repository.markRunFailed(runId, taskId, claimVersion, errorCode, "Automation execution failed", new Date());
     }
-    async cancelRun(runId, taskId, errorCode) {
-        await this.repository.markRunCancelled(runId, taskId, errorCode, "Automation task is not eligible to execute", new Date());
+    async cancelRun(runId, taskId, claimVersion, errorCode) {
+        await this.repository.markRunCancelled(runId, taskId, claimVersion, errorCode, "Automation task is not eligible to execute", new Date());
     }
     async failTaskIfAllowed(task) {
         if (terminalTaskStates.includes(task.status) ||

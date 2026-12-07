@@ -40,6 +40,7 @@ class RecordingLifecycleNotifications implements LifecycleNotificationPort {
 }
 
 interface FakeRun extends AutomationRunSnapshot {
+  claimVersion: number;
   finishedAt: Date | null;
   result: { mode: "mock"; outcome: "processed" } | null;
   errorCode: string | null;
@@ -62,6 +63,7 @@ class InMemoryAutomationRunRepository
       taskId: parentTaskId,
       queueJobId: id,
       status,
+      claimVersion: 0,
       updatedAt: new Date(0),
       finishedAt: null,
       result: null,
@@ -99,7 +101,7 @@ class InMemoryAutomationRunRepository
     parentTaskId: string,
     staleBefore: Date,
     now: Date
-  ): Promise<boolean> {
+  ): Promise<number | null> {
     if (this.failClaim) {
       throw new Error("database claim failed");
     }
@@ -113,11 +115,12 @@ class InMemoryAutomationRunRepository
           run.updatedAt < staleBefore
         ))
     ) {
-      return false;
+      return null;
     }
     run.status = AutomationRunStatus.PROCESSING;
+    run.claimVersion += 1;
     run.updatedAt = now;
-    return true;
+    return run.claimVersion;
   }
 
   async transitionTask(
@@ -136,6 +139,7 @@ class InMemoryAutomationRunRepository
   async markRunSucceeded(
     id: string,
     parentTaskId: string,
+    claimVersion: number,
     result: { mode: "mock"; outcome: "processed" },
     finishedAt: Date
   ): Promise<boolean> {
@@ -143,7 +147,8 @@ class InMemoryAutomationRunRepository
     if (
       !run ||
       run.taskId !== parentTaskId ||
-      run.status !== AutomationRunStatus.PROCESSING
+      run.status !== AutomationRunStatus.PROCESSING ||
+      run.claimVersion !== claimVersion
     ) {
       return false;
     }
@@ -154,12 +159,17 @@ class InMemoryAutomationRunRepository
     return true;
   }
 
-  async requeueRun(id: string, parentTaskId: string): Promise<boolean> {
+  async requeueRun(
+    id: string,
+    parentTaskId: string,
+    claimVersion: number
+  ): Promise<boolean> {
     const run = this.runs.get(id);
     if (
       !run ||
       run.taskId !== parentTaskId ||
-      run.status !== AutomationRunStatus.PROCESSING
+      run.status !== AutomationRunStatus.PROCESSING ||
+      run.claimVersion !== claimVersion
     ) {
       return false;
     }
@@ -171,6 +181,7 @@ class InMemoryAutomationRunRepository
   async markRunFailed(
     id: string,
     parentTaskId: string,
+    claimVersion: number,
     errorCode: string,
     _errorMessage: string,
     finishedAt: Date
@@ -179,6 +190,7 @@ class InMemoryAutomationRunRepository
     if (
       !run ||
       run.taskId !== parentTaskId ||
+      run.claimVersion !== claimVersion ||
       (run.status !== AutomationRunStatus.QUEUED &&
         run.status !== AutomationRunStatus.PROCESSING)
     ) {
@@ -194,6 +206,7 @@ class InMemoryAutomationRunRepository
   async markRunCancelled(
     id: string,
     parentTaskId: string,
+    claimVersion: number,
     errorCode: string,
     _errorMessage: string,
     finishedAt: Date
@@ -202,6 +215,7 @@ class InMemoryAutomationRunRepository
     if (
       !run ||
       run.taskId !== parentTaskId ||
+      run.claimVersion !== claimVersion ||
       (run.status !== AutomationRunStatus.QUEUED &&
         run.status !== AutomationRunStatus.PROCESSING)
     ) {
@@ -302,6 +316,57 @@ describe("AutomationExecutionProcessor", () => {
     expect((await processor.process(job())).outcome).toBe("IGNORED");
     expect(executions).toBe(0);
     expect(notifications.events).toHaveLength(0);
+  });
+
+  it("fences an older worker after stale recovery reclaims the run", async () => {
+    const repository = new InMemoryAutomationRunRepository();
+    repository.addRun(runId, taskId);
+    repository.addTask(taskId);
+    const notifications = new RecordingLifecycleNotifications();
+    let releaseFirstExecution: () => void = () => {};
+    let markFirstExecutionStarted: () => void = () => {};
+    const firstExecutionStarted = new Promise<void>((resolve) => {
+      markFirstExecutionStarted = resolve;
+    });
+    const firstExecutionGate = new Promise<void>((resolve) => {
+      releaseFirstExecution = resolve;
+    });
+    const olderWorker = createProcessor(
+      repository,
+      notifications,
+      async () => {
+        markFirstExecutionStarted();
+        await firstExecutionGate;
+        return { mode: "mock", outcome: "processed" };
+      }
+    );
+
+    const olderResult = olderWorker.process(job());
+    await firstExecutionStarted;
+    const run = repository.runs.get(runId);
+    expect(run?.claimVersion).toBe(1);
+    if (!run) {
+      throw new Error("Expected the claimed automation run");
+    }
+    run.updatedAt = new Date(0);
+
+    const recoveredResult = await createProcessor(
+      repository,
+      notifications
+    ).process(job());
+    expect(recoveredResult.outcome).toBe("SUCCEEDED");
+    const recoveredFinishedAt = run.finishedAt;
+
+    releaseFirstExecution();
+    expect((await olderResult).outcome).toBe("IGNORED");
+    expect(run).toMatchObject({
+      status: AutomationRunStatus.SUCCEEDED,
+      claimVersion: 2,
+      result: { mode: "mock", outcome: "processed" },
+      finishedAt: recoveredFinishedAt
+    });
+    expect(notifications.events.filter((event) => event.type === "RUN_SUCCEEDED"))
+      .toHaveLength(1);
   });
 
   it("requeues transient failures and succeeds on the next BullMQ attempt", async () => {

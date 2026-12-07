@@ -5,6 +5,7 @@ export interface AutomationRunSnapshot {
     taskId: string;
     queueJobId: string | null;
     status: AutomationRunStatus;
+    claimVersion: number;
     updatedAt: Date;
 }
 export interface AutomationTaskSnapshot {
@@ -18,12 +19,12 @@ export interface AutomationTaskSnapshot {
 export interface AutomationRunWorkerRepositoryPort {
     findRun(runId: string): Promise<AutomationRunSnapshot | null>;
     findTask(taskId: string): Promise<AutomationTaskSnapshot | null>;
-    claimRun(runId: string, taskId: string, staleBefore: Date, now: Date): Promise<boolean>;
+    claimRun(runId: string, taskId: string, staleBefore: Date, now: Date): Promise<number | null>;
     transitionTask(taskId: string, currentState: SharedAutomationStatus, targetState: SharedAutomationStatus): Promise<boolean>;
-    markRunSucceeded(runId: string, taskId: string, result: MockAutomationExecutionResult, finishedAt: Date): Promise<boolean>;
-    requeueRun(runId: string, taskId: string): Promise<boolean>;
-    markRunFailed(runId: string, taskId: string, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
-    markRunCancelled(runId: string, taskId: string, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
+    markRunSucceeded(runId: string, taskId: string, claimVersion: number, result: MockAutomationExecutionResult, finishedAt: Date): Promise<boolean>;
+    requeueRun(runId: string, taskId: string, claimVersion: number): Promise<boolean>;
+    markRunFailed(runId: string, taskId: string, claimVersion: number, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
+    markRunCancelled(runId: string, taskId: string, claimVersion: number, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
 }
 export declare class AutomationRunWorkerRepository implements AutomationRunWorkerRepositoryPort {
     private readonly prisma?;
@@ -31,11 +32,11 @@ export declare class AutomationRunWorkerRepository implements AutomationRunWorke
     private get client();
     findRun(runId: string): Promise<AutomationRunSnapshot | null>;
     findTask(taskId: string): Promise<AutomationTaskSnapshot | null>;
-    claimRun(runId: string, taskId: string, staleBefore: Date, now: Date): Promise<boolean>;
+    claimRun(runId: string, taskId: string, staleBefore: Date, now: Date): Promise<number | null>;
     transitionTask(taskId: string, currentState: SharedAutomationStatus, targetState: SharedAutomationStatus): Promise<boolean>;
-    markRunSucceeded(runId: string, taskId: string, result: MockAutomationExecutionResult, finishedAt: Date): Promise<boolean>;
-    requeueRun(runId: string, taskId: string): Promise<boolean>;
-    markRunFailed(runId: string, taskId: string, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
-    markRunCancelled(runId: string, taskId: string, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
+    markRunSucceeded(runId: string, taskId: string, claimVersion: number, result: MockAutomationExecutionResult, finishedAt: Date): Promise<boolean>;
+    requeueRun(runId: string, taskId: string, claimVersion: number): Promise<boolean>;
+    markRunFailed(runId: string, taskId: string, claimVersion: number, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
+    markRunCancelled(runId: string, taskId: string, claimVersion: number, errorCode: string, errorMessage: string, finishedAt: Date): Promise<boolean>;
 }
 export declare function isTerminalRunStatus(status: AutomationRunStatus): boolean;

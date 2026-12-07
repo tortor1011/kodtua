@@ -20,6 +20,7 @@ export class AutomationRunWorkerRepository {
                 taskId: true,
                 queueJobId: true,
                 status: true,
+                claimVersion: true,
                 updatedAt: true
             }
         });
@@ -63,13 +64,21 @@ export class AutomationRunWorkerRepository {
             },
             data: {
                 status: AutomationRunStatus.PROCESSING,
+                claimVersion: { increment: 1 },
                 startedAt: now,
                 finishedAt: null,
                 errorCode: null,
                 errorMessage: null
             }
         });
-        return result.count === 1;
+        if (result.count !== 1) {
+            return null;
+        }
+        const claimed = await this.client.automationRun.findUnique({
+            where: { id: runId },
+            select: { claimVersion: true }
+        });
+        return claimed?.claimVersion ?? null;
     }
     async transitionTask(taskId, currentState, targetState) {
         const result = await this.client.automationTask.updateMany({
@@ -78,11 +87,12 @@ export class AutomationRunWorkerRepository {
         });
         return result.count === 1;
     }
-    async markRunSucceeded(runId, taskId, result, finishedAt) {
+    async markRunSucceeded(runId, taskId, claimVersion, result, finishedAt) {
         const updated = await this.client.automationRun.updateMany({
             where: {
                 id: runId,
                 taskId,
+                claimVersion,
                 status: AutomationRunStatus.PROCESSING
             },
             data: {
@@ -93,11 +103,12 @@ export class AutomationRunWorkerRepository {
         });
         return updated.count === 1;
     }
-    async requeueRun(runId, taskId) {
+    async requeueRun(runId, taskId, claimVersion) {
         const updated = await this.client.automationRun.updateMany({
             where: {
                 id: runId,
                 taskId,
+                claimVersion,
                 status: AutomationRunStatus.PROCESSING
             },
             data: {
@@ -110,11 +121,12 @@ export class AutomationRunWorkerRepository {
         });
         return updated.count === 1;
     }
-    async markRunFailed(runId, taskId, errorCode, errorMessage, finishedAt) {
+    async markRunFailed(runId, taskId, claimVersion, errorCode, errorMessage, finishedAt) {
         const updated = await this.client.automationRun.updateMany({
             where: {
                 id: runId,
                 taskId,
+                claimVersion,
                 status: { in: [AutomationRunStatus.QUEUED, AutomationRunStatus.PROCESSING] }
             },
             data: {
@@ -126,11 +138,12 @@ export class AutomationRunWorkerRepository {
         });
         return updated.count === 1;
     }
-    async markRunCancelled(runId, taskId, errorCode, errorMessage, finishedAt) {
+    async markRunCancelled(runId, taskId, claimVersion, errorCode, errorMessage, finishedAt) {
         const updated = await this.client.automationRun.updateMany({
             where: {
                 id: runId,
                 taskId,
+                claimVersion,
                 status: { in: [AutomationRunStatus.QUEUED, AutomationRunStatus.PROCESSING] }
             },
             data: {

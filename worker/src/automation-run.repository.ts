@@ -14,6 +14,7 @@ export interface AutomationRunSnapshot {
   taskId: string;
   queueJobId: string | null;
   status: AutomationRunStatus;
+  claimVersion: number;
   updatedAt: Date;
 }
 
@@ -34,7 +35,7 @@ export interface AutomationRunWorkerRepositoryPort {
     taskId: string,
     staleBefore: Date,
     now: Date
-  ): Promise<boolean>;
+  ): Promise<number | null>;
   transitionTask(
     taskId: string,
     currentState: SharedAutomationStatus,
@@ -43,13 +44,19 @@ export interface AutomationRunWorkerRepositoryPort {
   markRunSucceeded(
     runId: string,
     taskId: string,
+    claimVersion: number,
     result: MockAutomationExecutionResult,
     finishedAt: Date
   ): Promise<boolean>;
-  requeueRun(runId: string, taskId: string): Promise<boolean>;
+  requeueRun(
+    runId: string,
+    taskId: string,
+    claimVersion: number
+  ): Promise<boolean>;
   markRunFailed(
     runId: string,
     taskId: string,
+    claimVersion: number,
     errorCode: string,
     errorMessage: string,
     finishedAt: Date
@@ -57,6 +64,7 @@ export interface AutomationRunWorkerRepositoryPort {
   markRunCancelled(
     runId: string,
     taskId: string,
+    claimVersion: number,
     errorCode: string,
     errorMessage: string,
     finishedAt: Date
@@ -86,6 +94,7 @@ export class AutomationRunWorkerRepository
         taskId: true,
         queueJobId: true,
         status: true,
+        claimVersion: true,
         updatedAt: true
       }
     });
@@ -121,7 +130,7 @@ export class AutomationRunWorkerRepository
     taskId: string,
     staleBefore: Date,
     now: Date
-  ): Promise<boolean> {
+  ): Promise<number | null> {
     const result = await this.client.automationRun.updateMany({
       where: {
         id: runId,
@@ -136,13 +145,21 @@ export class AutomationRunWorkerRepository
       },
       data: {
         status: AutomationRunStatus.PROCESSING,
+        claimVersion: { increment: 1 },
         startedAt: now,
         finishedAt: null,
         errorCode: null,
         errorMessage: null
       }
     });
-    return result.count === 1;
+    if (result.count !== 1) {
+      return null;
+    }
+    const claimed = await this.client.automationRun.findUnique({
+      where: { id: runId },
+      select: { claimVersion: true }
+    });
+    return claimed?.claimVersion ?? null;
   }
 
   async transitionTask(
@@ -160,6 +177,7 @@ export class AutomationRunWorkerRepository
   async markRunSucceeded(
     runId: string,
     taskId: string,
+    claimVersion: number,
     result: MockAutomationExecutionResult,
     finishedAt: Date
   ): Promise<boolean> {
@@ -167,6 +185,7 @@ export class AutomationRunWorkerRepository
       where: {
         id: runId,
         taskId,
+        claimVersion,
         status: AutomationRunStatus.PROCESSING
       },
       data: {
@@ -178,11 +197,16 @@ export class AutomationRunWorkerRepository
     return updated.count === 1;
   }
 
-  async requeueRun(runId: string, taskId: string): Promise<boolean> {
+  async requeueRun(
+    runId: string,
+    taskId: string,
+    claimVersion: number
+  ): Promise<boolean> {
     const updated = await this.client.automationRun.updateMany({
       where: {
         id: runId,
         taskId,
+        claimVersion,
         status: AutomationRunStatus.PROCESSING
       },
       data: {
@@ -199,6 +223,7 @@ export class AutomationRunWorkerRepository
   async markRunFailed(
     runId: string,
     taskId: string,
+    claimVersion: number,
     errorCode: string,
     errorMessage: string,
     finishedAt: Date
@@ -207,6 +232,7 @@ export class AutomationRunWorkerRepository
       where: {
         id: runId,
         taskId,
+        claimVersion,
         status: { in: [AutomationRunStatus.QUEUED, AutomationRunStatus.PROCESSING] }
       },
       data: {
@@ -222,6 +248,7 @@ export class AutomationRunWorkerRepository
   async markRunCancelled(
     runId: string,
     taskId: string,
+    claimVersion: number,
     errorCode: string,
     errorMessage: string,
     finishedAt: Date
@@ -230,6 +257,7 @@ export class AutomationRunWorkerRepository
       where: {
         id: runId,
         taskId,
+        claimVersion,
         status: { in: [AutomationRunStatus.QUEUED, AutomationRunStatus.PROCESSING] }
       },
       data: {
